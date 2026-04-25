@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>M.N. SRIDHAR Pawn Broker</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+body {
+  font-family: 'Poppins', sans-serif;
+  background: #0f172a;
+  color: white;
+  margin: 0;
+  padding: 16px;
+  font-size: 16px;
+}
+
+.container {
+  max-width: 600px;
+  margin: auto;
+}
+
+h1 {
+  text-align: center;
+  color: #a78bfa;
+  font-size: 22px;
+}
+
+.card {
+  background: #1e293b;
+  padding: 16px;
+  border-radius: 14px;
+  margin-bottom: 14px;
+}
+
+input, select {
+  width: 100%;
+  height: 48px;
+  font-size: 16px;
+  padding: 10px;
+  margin: 6px 0;
+  border-radius: 10px;
+  border: none;
+}
+
+button {
+  width: 100%;
+  height: 52px;
+  font-size: 18px;
+  font-weight: 600;
+  background: #7c3aed;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  margin-top: 10px;
+}
+
+.highlight {
+  color: #22c55e;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+pre {
+  white-space: pre-wrap;
+  font-size: 15px;
+  line-height: 1.6;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>M.N. SRIDHAR - PAWN BROKER</h1>
+<p style="text-align:center;">Phone: 9487229128</p>
+
+<div class="card">
+
+<select id="mode">
+  <option>Payment</option>
+  <option>Redemption</option>
+</select>
+
+<input id="loan" placeholder="Loan No">
+<input id="name" placeholder="Customer Name">
+<input id="mobile" placeholder="Mobile">
+<input id="amount" placeholder="Loan Amount">
+<input id="rate" value="1" placeholder="Interest %">
+
+<label>Pledge Date</label>
+<input type="date" id="pledge">
+
+<label>Redeem Date</label>
+<input type="date" id="redeem">
+
+<input id="advance" placeholder="Advance Interest">
+
+<button onclick="process()">Process</button>
+
+</div>
+
+<div class="card">
+  <div>Duration: <span id="duration"></span></div>
+  <div>Total Interest: Rs.<span id="interest"></span></div>
+  <div class="highlight">Net Interest: Rs.<span id="net"></span></div>
+</div>
+
+<div class="card">
+  <h3>Receipt</h3>
+  <pre id="receipt"></pre>
+</div>
+
+<div class="card">
+  <button onclick="sendWhatsApp()">Send WhatsApp</button>
+</div>
+
+</div>
+
+<script>
+
+// Auto today's date
+window.onload = () => {
+  let d = new Date();
+  let f = d.getFullYear() + "-" +
+    String(d.getMonth()+1).padStart(2,"0") + "-" +
+    String(d.getDate()).padStart(2,"0");
+  document.getElementById("redeem").value = f;
+};
+
+function process() {
+  let mode = document.getElementById("mode").value;
+  let loan = document.getElementById("loan").value;
+
+  let data = {
+    loan,
+    name: document.getElementById("name").value,
+    mobile: document.getElementById("mobile").value,
+    amount: document.getElementById("amount").value,
+    rate: document.getElementById("rate").value,
+    pledge: document.getElementById("pledge").value,
+    advance: document.getElementById("advance").value
+  };
+
+  if (mode === "Payment") {
+    localStorage.setItem("loan_" + loan, JSON.stringify(data));
+  }
+
+  if (mode === "Redemption") {
+    let saved = JSON.parse(localStorage.getItem("loan_" + loan));
+    if (saved) {
+      document.getElementById("name").value = saved.name;
+      document.getElementById("mobile").value = saved.mobile;
+      document.getElementById("amount").value = saved.amount;
+      document.getElementById("rate").value = saved.rate;
+      document.getElementById("pledge").value = saved.pledge;
+    }
+  }
+
+  calculate();
+  generateReceipt();
+}
+
+function calculate() {
+  let p = Number(document.getElementById("amount").value);
+  let r = Number(document.getElementById("rate").value);
+  let pledge = new Date(document.getElementById("pledge").value);
+  let redeem = new Date(document.getElementById("redeem").value);
+  let adv = Number(document.getElementById("advance").value) || 0;
+
+  let days = (redeem - pledge)/(1000*60*60*24);
+  let months = Math.ceil(days/30);
+
+  let interest = (p*r*months)/100;
+  let net = interest - adv;
+
+  document.getElementById("duration").innerText = months + " months";
+  document.getElementById("interest").innerText = interest;
+  document.getElementById("net").innerText = net;
+}
+
+function generateReceipt() {
+  let mode = document.getElementById("mode").value;
+
+  let loan = document.getElementById("loan").value;
+  let amount = document.getElementById("amount").value;
+  let pledge = document.getElementById("pledge").value;
+  let redeem = document.getElementById("redeem").value;
+  let interest = document.getElementById("interest").innerText;
+  let net = document.getElementById("net").innerText;
+  let advance = document.getElementById("advance").value;
+
+  let receipt = "";
+
+  if (mode === "Payment") {
+    receipt =
+`PAYMENT RECEIPT
+
+Loan No: ${loan}
+Principal: Rs.${amount}
+Date of Loan: ${pledge}
+Advance Interest: Rs.${advance}
+Net Interest (Future): Rs.${net}`;
+  }
+
+  if (mode === "Redemption") {
+    receipt =
+`REDEMPTION RECEIPT
+
+Loan No: ${loan}
+Date of Redemption: ${redeem}
+Principal: Rs.${amount}
+Total Interest: Rs.${interest}
+Advance Interest: Rs.${advance}
+Net Interest: Rs.${net}`;
+  }
+
+  document.getElementById("receipt").innerText = receipt;
+}
+
+function sendWhatsApp() {
+  let mobile = document.getElementById("mobile").value;
+  let text = document.getElementById("receipt").innerText;
+
+  window.open("https://wa.me/91"+mobile+"?text="+encodeURIComponent(text));
+}
+
+</script>
+
+</body>
+</html>
